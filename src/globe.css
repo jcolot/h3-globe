@@ -1,13 +1,62 @@
+/* Laid out in the page's flow, in the notebook theme's colours. */
 .h3-globe {
+  font: 13px/1.4 var(--sans-serif, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+}
+
+.h3-globe button,
+.h3-globe input {
+  font: inherit;
+}
+
+.h3-globe-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.h3-globe-row,
+.h3-globe-row label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.h3-globe-row span {
+  width: 90px;
+}
+
+.h3-globe-row input {
+  box-sizing: border-box;
+  width: 240px;
+  margin: 0;
+}
+
+/* One line even on a phone: the slider gives way, not the percentage. */
+.h3-globe-row.h3-globe-opacity {
+  flex-wrap: nowrap;
+}
+
+.h3-globe-opacity span {
+  flex: none;
+}
+
+.h3-globe-opacity input {
+  flex: 0 1 240px;
+  min-width: 0;
+}
+
+.h3-globe-index.is-invalid {
+  outline: 2px solid #e5484d;
+}
+
+.h3-globe-frame {
   position: relative;
-  width: 100%;
-  height: min(720px, 85vh);
+  height: min(560px, 60vh);
   overflow: hidden;
   background: #0a0a0a;
-  color: #ececec;
-  /* Built-in faces only: nothing to download. */
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  font-variant-numeric: tabular-nums;
 }
 
 .h3-globe-map {
@@ -19,175 +68,41 @@
   cursor: pointer;
 }
 
-.h3-globe-hud {
-  position: absolute;
-  z-index: 1;
-  top: 8px;
-  left: 8px;
-  box-sizing: border-box;
-  /* Clear of the zoom buttons on a narrow screen. */
-  width: min(300px, calc(100% - 64px));
-  max-height: calc(100% - 16px);
-  overflow-y: auto;
-  padding: 6px 10px;
-  text-align: left;
-  font-size: 11px;
-  background: rgba(18, 18, 18, 0.82);
-  backdrop-filter: blur(6px);
-  border: 1px solid rgba(236, 236, 236, 0.14);
-  border-radius: 2px;
-}
-
-.h3-globe-hud button,
-.h3-globe-hud input {
-  font-family: inherit;
-}
-
-.h3-globe-res {
-  font-size: 11px;
-  color: rgba(236, 236, 236, 0.6);
-}
-
-.h3-globe-res strong {
-  color: #ececec;
-  font-weight: 500;
-}
-
-.h3-globe-pick {
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(236, 236, 236, 0.12);
-}
-
-.h3-globe-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.h3-globe-index {
-  all: unset;
-  box-sizing: border-box;
-  flex: 1;
-  min-width: 0;
-  padding: 1px 4px;
-  margin-left: -4px;
-  font-size: 15px;
-  font-weight: 500;
-  color: #ffffff;
-  border: 1px solid transparent;
-  border-radius: 2px;
-}
-
-.h3-globe-index:hover {
-  border-color: rgba(236, 236, 236, 0.18);
-}
-
-.h3-globe-index:focus {
-  border-color: rgba(236, 236, 236, 0.5);
-}
-
-.h3-globe-index::placeholder {
-  font-weight: 400;
-  color: rgba(236, 236, 236, 0.4);
-}
-
-.h3-globe-index.is-invalid {
-  border-color: #ff5c5c;
-}
-
-.h3-globe-btn {
-  all: unset;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 12px;
-  color: rgba(236, 236, 236, 0.55);
-}
-
-.h3-globe-btn:hover {
-  color: #ececec;
-  background: rgba(236, 236, 236, 0.08);
-}
-
-.h3-globe-btn:focus-visible {
-  outline: 1px solid rgba(236, 236, 236, 0.5);
-}
-
-.h3-globe-meta {
-  margin-top: 2px;
-  font-size: 11px;
-  color: rgba(236, 236, 236, 0.6);
-}
-
 .h3-globe-credits {
   position: absolute;
   z-index: 1;
-  right: 8px;
-  bottom: 8px;
-  max-width: calc(100% - 16px);
+  right: 0;
+  bottom: 0;
   padding: 2px 8px;
   font-size: 11px;
-  color: rgba(236, 236, 236, 0.55);
+  color: rgba(236, 236, 236, 0.7);
   background: rgba(18, 18, 18, 0.6);
-  border-radius: 4px;
 }
 
-.h3-globe-credits a {
-  color: rgba(236, 236, 236, 0.8);
-  text-decoration: none;
+.h3-globe-credits a[href] {
+  color: inherit;
 }
 
-.h3-globe-credits a:hover {
-  text-decoration: underline;
-}
-
-.h3-globe-opacity {
+.h3-globe-readout {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
   margin-top: 6px;
-  font-size: 11px;
-  color: rgba(236, 236, 236, 0.6);
+  color: var(--theme-foreground-muted, gray);
 }
 
-.h3-globe-opacity input {
-  flex: 1;
-  width: 100px;
-  accent-color: #ececec;
-  cursor: pointer;
-}
-
-.h3-globe-opacity output {
-  min-width: 2ch;
-  text-align: right;
-  color: #ececec;
+.h3-globe-res strong {
+  color: var(--theme-foreground, inherit);
 }
 
 .h3-globe-gpu.is-off {
-  color: #ff8a80;
+  color: #e5484d;
 }
 
-/* Decode animation: bits, step text and stepper, along the bottom. */
+/* Decode animation, under the map: bits, step text and stepper. */
 .h3-decode {
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  bottom: 28px;
-  transform: translateX(-50%);
-  box-sizing: border-box;
-  width: min(825px, calc(100% - 16px));
-  padding: 10px 12px 8px;
-  font-size: 12px;
-  text-align: left;
-  background: rgba(18, 18, 18, 0.86);
-  backdrop-filter: blur(6px);
-  border: 1px solid rgba(236, 236, 236, 0.14);
-  border-radius: 2px;
+  margin-top: 16px;
 }
 
 /* All 64 bits on one line where it fits, wrapping by field where it doesn't. */
@@ -217,14 +132,13 @@
   line-height: 14px;
   font-size: 10px;
   text-align: center;
-  color: rgba(236, 236, 236, 0.55);
-  border: 1px solid rgba(236, 236, 236, 0.18);
+  color: var(--theme-foreground-muted, gray);
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
   transition: color 0.3s, border-color 0.3s, background 0.3s;
 }
 
 .h3-bit.is-one {
-  color: #ececec;
-  background: rgba(236, 236, 236, 0.1);
+  background: color-mix(in srgb, currentColor 10%, transparent);
 }
 
 /* A label never widens its field: the bits set the width, the label is clipped to it. */
@@ -237,7 +151,7 @@
   text-overflow: clip;
   font-size: 9px;
   white-space: nowrap;
-  color: rgba(236, 236, 236, 0.45);
+  color: var(--theme-foreground-muted, gray);
 }
 
 .h3-bits-field.is-unused .h3-bit,
@@ -245,49 +159,53 @@
   opacity: 0.4;
 }
 
+.h3-bits-field.is-lit .h3-bit,
+.h3-bits-field.is-lit .h3-bits-label {
+  color: var(--theme-foreground, inherit);
+}
+
 .h3-bits-field.is-lit .h3-bit {
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.85);
+  border-color: color-mix(in srgb, currentColor 85%, transparent);
 }
 
 .h3-bits-field.is-lit .h3-bit.is-one {
-  color: #0a0a0a;
-  background: #ececec;
-}
-
-.h3-bits-field.is-lit .h3-bits-label {
-  color: #ffffff;
+  color: var(--theme-background, #161616);
+  background: var(--theme-foreground, #dfdfd6);
 }
 
 .h3-decode-title {
-  margin-top: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  color: #ffffff;
+  margin-top: 12px;
+  font-size: 15px;
+  font-weight: 600;
 }
 
+/* Room for three lines, so the page below holds still from step to step. */
 .h3-decode-body {
-  margin: 4px 0 6px;
-  line-height: 1.45;
-  color: rgba(236, 236, 236, 0.8);
+  max-width: none;
+  min-height: 4.2em;
+  margin: 4px 0 8px;
+}
+
+.h3-decode-axes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+  color: var(--theme-foreground-muted, gray);
 }
 
 .h3-decode-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
-}
-
-.h3-decode-controls .h3-globe-btn:disabled {
-  opacity: 0.3;
-  cursor: default;
+  gap: 6px;
 }
 
 .h3-decode-dots {
   display: flex;
   flex: 1;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
   margin: 0 6px;
 }
 
@@ -297,39 +215,33 @@
   height: 8px;
   border-radius: 50%;
   cursor: pointer;
-  background: rgba(236, 236, 236, 0.2);
+  background: color-mix(in srgb, currentColor 20%, transparent);
 }
 
 .h3-decode-dot.is-past {
-  background: rgba(236, 236, 236, 0.45);
+  background: color-mix(in srgb, currentColor 50%, transparent);
 }
 
 .h3-decode-dot.is-on {
-  background: #ffffff;
+  background: currentColor;
 }
 
 .h3-decode-dot:focus-visible {
-  outline: 1px solid rgba(236, 236, 236, 0.5);
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 
-.h3-decode-axes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-bottom: 6px;
-  font-size: 11px;
-  color: rgba(236, 236, 236, 0.55);
-}
-
+/* Fullscreen keeps the controls and the decode; the map takes what is left. */
 .h3-globe:fullscreen {
-  height: 100%;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 16px;
+  overflow-y: auto;
+  background: var(--theme-background, #161616);
 }
 
-/* The notebook theme styles bare elements; keep it out of the globe. */
-.h3-globe a {
-  color: inherit;
-}
-
-.h3-globe p {
-  max-width: none;
+.h3-globe:fullscreen .h3-globe-frame {
+  flex: 1 0 240px;
+  height: auto;
 }

@@ -15,8 +15,8 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
-export function iconButton(icon: string, label: string, onclick: () => void, disabled = false): HTMLButtonElement {
-  return h("button", { type: "button", className: "h3-globe-btn", title: label, "aria-label": label, onclick, disabled }, icon);
+export function textButton(text: string, onclick: () => void, disabled = false): HTMLButtonElement {
+  return h("button", { type: "button", onclick, disabled }, text);
 }
 
 export function link(href: string, text: string): HTMLAnchorElement {

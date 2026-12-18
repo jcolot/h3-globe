@@ -1,7 +1,7 @@
 import { AP7_ROT, RES0_U_GNOMONIC } from "./h3Math";
 import { type DecodeTrace, unitVec } from "./h3Decode";
 import { AXIS_CSS, type DecodeStep } from "./decodeAnimation";
-import { h, iconButton } from "./dom";
+import { h, textButton } from "./dom";
 
 const DIGIT_NAME = ["centre", "k", "j", "jk", "i", "ik", "ij", "unused"];
 const MAX_DIM = [2, 0, 14, 0, 98, 0, 686, 0, 4802, 0, 33614, 0, 235298, 0, 1647086, 0, 11529602];
@@ -180,11 +180,11 @@ export function decodePanel(state: DecodePanelState, actions: DecodePanelActions
     h(
       "div",
       { className: "h3-decode-controls" },
-      iconButton("⏮\uFE0E", "Previous step", () => actions.onIndex(index - 1), index === 0),
-      iconButton(playing ? "⏸\uFE0E" : "▶\uFE0E", playing ? "Pause" : "Play", () => actions.onPlaying(!playing)),
-      iconButton("⏭\uFE0E", "Next step", () => actions.onIndex(index + 1), index === steps.length - 1),
+      textButton("Previous", () => actions.onIndex(index - 1), index === 0),
+      textButton(playing ? "Pause" : "Play", () => actions.onPlaying(!playing)),
+      textButton("Next", () => actions.onIndex(index + 1), index === steps.length - 1),
       h("span", { className: "h3-decode-dots" }, ...dots),
-      iconButton("✕", "Close decode", actions.onClose),
+      textButton("Close", actions.onClose),
     ),
   );
   return nodes;

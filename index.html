@@ -6,7 +6,7 @@
 
     [H3](https://h3geo.org) grids drawn per pixel in a fragment shader, and a step-by-step look at how an H3 index decodes to a place on Earth.
 
-    Click a cell to select it, then press ▶ to decode it. Hold ⌘ or Ctrl to zoom with the wheel, or go fullscreen.
+    Click a cell to select it, then press **Decode** to see how its index works. Hold ⌘ or Ctrl to zoom with the wheel, or go fullscreen.
   </script>
   <script type="module">
     import {createGlobe} from "./src/globe.ts";
@@ -18,9 +18,6 @@
       autoplay: params.get("autoplay") === "true" || params.get("autoplay") === "1"
     });
     invalidation.then(() => globe.destroy());
-  </script>
-  <script type="module" pinned>
-    const cell = view(globe);
   </script>
   <script type="text/markdown">
     Some cells worth decoding:
@@ -37,6 +34,9 @@
       button.onclick = () => globe.play(index);
       return button;
     })}</div>`);
+  </script>
+  <script type="module" pinned>
+    const cell = view(globe);
   </script>
   <script type="text/markdown">
     ## The selected cell

@@ -8,7 +8,7 @@ import { animateCamera, placeCamera } from "./cameraAnim";
 import { type DecodeStep, buildSteps, cameraFor, sceneAt } from "./decodeAnimation";
 import { createDecodeLayer } from "./decodeLayer";
 import { decodePanel } from "./decodePanel";
-import { h, iconButton, link } from "./dom";
+import { h, link, textButton } from "./dom";
 import "./globe.css";
 import { type DecodeTrace, decodeCell } from "./h3Decode";
 import { type GridState, type PickState, createH3GridLayer } from "./h3GridLayer";
@@ -103,28 +103,26 @@ export function createGlobe({
 }: GlobeOptions = {}): GlobeElement {
   const container = h("div", { className: "h3-globe-map" });
   const resolution = h("div", { className: "h3-globe-res" });
-  const gpu = h("div", { className: "h3-globe-meta h3-globe-gpu" }, "GPU —");
+  const gpu = h("div", { className: "h3-globe-gpu" }, "GPU —");
   const opacityOut = h("output", {}, `${Math.round(opacity * 100)}%`);
   const slider = h("input", { type: "range", min: "0", max: "1", step: "0.01" });
   slider.value = String(opacity);
   const input = h("input", {
     className: "h3-globe-index",
+    type: "text",
     placeholder: "Click a cell, or paste an index",
     spellcheck: false,
     autocomplete: "off",
     "aria-label": "H3 index",
   });
-  const playButton = iconButton("▶\uFE0E", "Show how this index decodes", () => value && play(value));
-  const copyButton = iconButton("⧉", "Copy index", () => void copy());
-  const clearButton = iconButton("✕", "Clear the selection", () => clear());
-  const meta = h("div", { className: "h3-globe-meta" });
-  const hud = h(
+  const playButton = textButton("Decode", () => value && play(value));
+  const copyButton = textButton("Copy", () => void copy());
+  const clearButton = textButton("Clear", () => clear());
+  const controls = h(
     "div",
-    { className: "h3-globe-hud" },
-    resolution,
-    gpu,
-    h("label", { className: "h3-globe-opacity" }, h("span", {}, "Opacity"), slider, opacityOut),
-    h("div", { className: "h3-globe-pick" }, h("div", { className: "h3-globe-row" }, input, playButton, copyButton, clearButton), meta),
+    { className: "h3-globe-controls" },
+    h("div", { className: "h3-globe-row" }, h("label", {}, h("span", {}, "Cell"), input), playButton, copyButton, clearButton),
+    h("label", { className: "h3-globe-row h3-globe-opacity" }, h("span", {}, "Grid opacity"), slider, opacityOut),
   );
   const panel = h("div", { className: "h3-decode", role: "region", "aria-label": "How the index decodes", hidden: true });
   const credits = h(
@@ -140,9 +138,12 @@ export function createGlobe({
     " · Data from ",
     link("https://www.openstreetmap.org/copyright", "OpenStreetMap"),
   );
-  const root = h("div", { className: "h3-globe" }, container, credits, panel, hud) as unknown as GlobeElement;
-  // The HUD's own "input" events must not read as the globe's value changing.
-  hud.addEventListener("input", (e) => e.stopPropagation());
+  // In the page's flow, around the map: only its credits and zoom buttons sit on it.
+  const frame = h("div", { className: "h3-globe-frame" }, container, credits);
+  const readout = h("div", { className: "h3-globe-readout" }, resolution, gpu);
+  const root = h("div", { className: "h3-globe" }, controls, frame, readout, panel) as unknown as GlobeElement;
+  // The controls' own "input" events must not read as the globe's value changing.
+  controls.addEventListener("input", (e) => e.stopPropagation());
 
   const map = new maplibregl.Map({
     container,
@@ -166,16 +167,13 @@ export function createGlobe({
 
   const showResolution = () => {
     const finer = mid < MAX_RES ? ` - ${mid + 1}` : "";
-    resolution.replaceChildren(`H3 grid resolutions ${mid - 1} - `, h("strong", {}, String(mid)), finer);
+    resolution.replaceChildren(`Grid resolutions ${mid - 1} - `, h("strong", {}, String(mid)), finer);
   };
 
   const showSelection = () => {
     input.value = value ?? "";
     input.classList.remove("is-invalid");
-    playButton.hidden = copyButton.hidden = clearButton.hidden = !value;
-    if (!value) return meta.replaceChildren();
-    const [lat, lng] = h3.cellToLatLng(value);
-    meta.textContent = `resolution ${h3.getResolution(value)}, centre ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+    playButton.disabled = copyButton.disabled = clearButton.disabled = !value;
   };
 
   const setValue = (cell: string | null) => {
@@ -241,10 +239,9 @@ export function createGlobe({
     const last = stepIndex === steps.length - 1;
     const ms = STEP_MS[step.kind];
     const canvas = map.getCanvas();
-    // The panel covers the bottom: frame the scene in what is left.
-    const bottom = panel.offsetHeight + 28;
-    const cam = cameraFor(trace, steps, stepIndex, Math.max(120, Math.min(canvas.clientWidth, canvas.clientHeight - bottom)));
-    const target = placeCamera(map, cam, { ...NO_PADDING, bottom });
+    const viewPx = Math.max(120, Math.min(canvas.clientWidth, canvas.clientHeight));
+    const cam = cameraFor(trace, steps, stepIndex, viewPx);
+    const target = placeCamera(map, cam, NO_PADDING);
     const cancelCamera = animateCamera(map, target, Math.min(ms * 0.6, cam.fly ? 2400 : 1200), cam.fly);
     if (last) select(trace.cell);
 
@@ -343,6 +340,8 @@ export function createGlobe({
       decode = { trace, steps: buildSteps(trace) };
       playing = true;
       showStep(0);
+      // The panel opens below the map: bring both into view.
+      root.scrollIntoView({ block: "nearest", behavior: "smooth" });
     });
   };
 
@@ -356,8 +355,8 @@ export function createGlobe({
   const copy = async () => {
     if (!value) return;
     await navigator.clipboard.writeText(value);
-    copyButton.textContent = "✓";
-    window.setTimeout(() => (copyButton.textContent = "⧉"), 1200);
+    copyButton.textContent = "Copied";
+    window.setTimeout(() => (copyButton.textContent = "Copy"), 1200);
   };
 
   // --- Events ---
