@@ -1,0 +1,33 @@
+{
+  "name": "h3-globe",
+  "version": "0.1.0",
+  "private": true,
+  "description": "H3 grids drawn per pixel on a MapLibre globe, and how an H3 index decodes, as an Observable notebook",
+  "license": "BSD-3-Clause",
+  "author": "Julien Colot",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx test/decode.ts"
+  },
+  "dependencies": {
+    "h3-js": "^4.5.0",
+    "maplibre-gl": "^6.11.2"
+  },
+  "devDependencies": {
+    "@observablehq/notebook-kit": "^2.12.0",
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  },
+  "overrides": {
+    "@lezer/lr": "1.4.13"
+  }
+}

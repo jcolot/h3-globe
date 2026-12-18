@@ -1,0 +1,127 @@
+<!doctype html>
+<notebook theme="near-midnight">
+  <title>H3 Globe</title>
+  <script type="text/markdown">
+    # H3 Globe
+
+    [H3](https://h3geo.org) grids drawn per pixel in a fragment shader, and a step-by-step look at how an H3 index decodes to a place on Earth.
+
+    Click a cell to select it, then press ▶ to decode it. Hold ⌘ or Ctrl to zoom with the wheel, or go fullscreen.
+  </script>
+  <script type="module">
+    import {createGlobe} from "./src/globe.ts";
+  </script>
+  <script type="module">
+    const params = new URLSearchParams(location.search);
+    const globe = createGlobe({
+      cell: params.get("cell"),
+      autoplay: params.get("autoplay") === "true" || params.get("autoplay") === "1"
+    });
+    invalidation.then(() => globe.destroy());
+  </script>
+  <script type="module" pinned>
+    const cell = view(globe);
+  </script>
+  <script type="text/markdown">
+    Some cells worth decoding:
+  </script>
+  <script type="module">
+    const examples = [
+      ["Brussels: stays on its face", "841fa45ffffffff"],
+      ["Paris: crosses to another face", "841fb47ffffffff"],
+      ["A pentagon", "830800fffffffff"],
+      ["Under a pentagon, digits rotated", "830805fffffffff"]
+    ];
+    display(html`<div style="display: flex; flex-wrap: wrap; gap: 8px;">${examples.map(([label, index]) => {
+      const button = html`<button type="button">${label}</button>`;
+      button.onclick = () => globe.play(index);
+      return button;
+    })}</div>`);
+  </script>
+  <script type="text/markdown">
+    ## The selected cell
+
+    The globe is an ordinary Observable input: its value is the selected index, and the cells below follow it.
+  </script>
+  <script type="module">
+    import * as h3 from "h3-js";
+    import {decodeCell} from "./src/h3Decode.ts";
+  </script>
+  <script type="module" pinned>
+    const trace = cell ? decodeCell(cell) : null;
+  </script>
+  <script type="module">
+    display(trace
+      ? Inputs.table([
+          {property: "Index", value: trace.cell},
+          {property: "Resolution", value: String(trace.res)},
+          {property: "Base cell", value: `${trace.baseCell}${trace.pentagon ? " (pentagon)" : ""}`},
+          {property: "Digits", value: trace.digits.join(" ") || "none"},
+          {property: "Home face", value: String(trace.homeFace)},
+          {property: "Face after overage", value: trace.overage ? String(trace.overage.face) : "same"},
+          {property: "Centre, h3-js", value: h3.cellToLatLng(cell).map((d) => d.toFixed(6)).join(", ")},
+          {property: "Area", value: `${h3.cellArea(cell, h3.UNITS.km2).toPrecision(5)} km²`},
+          {property: "Parent", value: trace.res ? h3.cellToParent(cell, trace.res - 1) : "none"}
+        ], {select: false, sort: null, rows: 12})
+      : html`<em>No cell selected yet.</em>`);
+  </script>
+  <script type="text/markdown">
+    And its walk down the resolutions, in <i>ijk</i> coordinates on the home face:
+  </script>
+  <script type="module">
+    display(trace?.steps.length
+      ? Inputs.table(trace.steps.map((s) => ({
+          resolution: s.r,
+          class: s.classIII ? "III" : "II",
+          digit: s.digit,
+          parent: s.parent.join(", "),
+          "centre child": s.centre.join(", "),
+          child: s.ijk.join(", ")
+        })), {select: false, rows: 16})
+      : html`<em>${trace ? "A res 0 cell has no digits to walk." : "No cell selected yet."}</em>`);
+  </script>
+  <script type="text/markdown">
+    ## How the grid is drawn
+
+    No cell or edge is computed on the CPU, and no GeoJSON is involved. H3 cells form a flat hexagonal lattice on each of the 20 faces of an icosahedron, in that face's gnomonic projection. So for each pixel, the shader:
+
+    1. takes its point on the unit sphere, and the nearest face centre;
+    2. projects it onto that face's axes, which takes one division and no trigonometry;
+    3. scales by √7<sup>res</sup>, and rotates by about 19.1° on odd (Class III) resolutions;
+    4. measures the distance to the nearest hexagon's edge, in screen pixels.
+
+    The 12 pentagons need no special case: they appear where five faces meet.
+
+    32-bit floats run out of precision around resolution 11. Closer in, the CPU computes each map tile's offsets from its own centre in 64-bit, and the GPU only handles those small numbers. That keeps the grid sharp down to resolution 15, where cells are about a metre across.
+
+    Near the icosahedron's edges, the outlines drawn at odd resolutions can differ slightly from H3's true cell shapes. In earlier sampling this affected about 0.8% of points at resolution 1 and 0.2% at resolution 3, and none at resolution 5 or finer.
+  </script>
+  <script type="text/markdown">
+    ## Checking the GPU against h3-js
+
+    The shader can also compute the full 64-bit index of a point. The globe's "GPU" line does this under the cursor. This check runs 60,000 points, spread over the globe, around pentagons and along face edges, and compares each index with `h3-js`. A point within rounding error of a boundary may land in the neighbouring cell.
+  </script>
+  <script type="module">
+    import {GpuIndexer} from "./src/gpuIndex.ts";
+    import {verifyGpuIndex} from "./src/gpuIndexVerify.ts";
+  </script>
+  <script type="module">
+    const runs = view(Inputs.button("Run the check"));
+  </script>
+  <script type="module">
+    if (runs > 0) {
+      const report = verifyGpuIndex(new GpuIndexer(), 20000, runs);
+      display(Inputs.table(
+        Object.entries(report.byKind).map(([points, r]) => ({points, total: r.total, exact: r.match, "on a boundary": r.boundary, wrong: r.wrong})),
+        {select: false}
+      ));
+    }
+  </script>
+  <script type="text/markdown">
+    ## Source and licence
+
+    The source is at [github.com/jcolot/h3-globe](https://github.com/jcolot/h3-globe), under the BSD 3-Clause licence. The tables and the index arithmetic are derived from [H3](https://github.com/uber/h3) (Apache 2.0). The basemap is [OpenFreeMap](https://openfreemap.org), with data from [OpenStreetMap](https://www.openstreetmap.org/copyright).
+
+    To link to a cell, add `?cell=841fb47ffffffff` to this page's address, and `&autoplay=1` to play its decode.
+  </script>
+</notebook>

@@ -1,0 +1,335 @@
+.h3-globe {
+  position: relative;
+  width: 100%;
+  height: min(720px, 85vh);
+  overflow: hidden;
+  background: #0a0a0a;
+  color: #ececec;
+  /* Built-in faces only: nothing to download. */
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.h3-globe-map {
+  position: absolute;
+  inset: 0;
+}
+
+.h3-globe-map .maplibregl-canvas {
+  cursor: pointer;
+}
+
+.h3-globe-hud {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 8px;
+  box-sizing: border-box;
+  /* Clear of the zoom buttons on a narrow screen. */
+  width: min(300px, calc(100% - 64px));
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  padding: 6px 10px;
+  text-align: left;
+  font-size: 11px;
+  background: rgba(18, 18, 18, 0.82);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(236, 236, 236, 0.14);
+  border-radius: 2px;
+}
+
+.h3-globe-hud button,
+.h3-globe-hud input {
+  font-family: inherit;
+}
+
+.h3-globe-res {
+  font-size: 11px;
+  color: rgba(236, 236, 236, 0.6);
+}
+
+.h3-globe-res strong {
+  color: #ececec;
+  font-weight: 500;
+}
+
+.h3-globe-pick {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(236, 236, 236, 0.12);
+}
+
+.h3-globe-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.h3-globe-index {
+  all: unset;
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  padding: 1px 4px;
+  margin-left: -4px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #ffffff;
+  border: 1px solid transparent;
+  border-radius: 2px;
+}
+
+.h3-globe-index:hover {
+  border-color: rgba(236, 236, 236, 0.18);
+}
+
+.h3-globe-index:focus {
+  border-color: rgba(236, 236, 236, 0.5);
+}
+
+.h3-globe-index::placeholder {
+  font-weight: 400;
+  color: rgba(236, 236, 236, 0.4);
+}
+
+.h3-globe-index.is-invalid {
+  border-color: #ff5c5c;
+}
+
+.h3-globe-btn {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  color: rgba(236, 236, 236, 0.55);
+}
+
+.h3-globe-btn:hover {
+  color: #ececec;
+  background: rgba(236, 236, 236, 0.08);
+}
+
+.h3-globe-btn:focus-visible {
+  outline: 1px solid rgba(236, 236, 236, 0.5);
+}
+
+.h3-globe-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: rgba(236, 236, 236, 0.6);
+}
+
+.h3-globe-credits {
+  position: absolute;
+  z-index: 1;
+  right: 8px;
+  bottom: 8px;
+  max-width: calc(100% - 16px);
+  padding: 2px 8px;
+  font-size: 11px;
+  color: rgba(236, 236, 236, 0.55);
+  background: rgba(18, 18, 18, 0.6);
+  border-radius: 4px;
+}
+
+.h3-globe-credits a {
+  color: rgba(236, 236, 236, 0.8);
+  text-decoration: none;
+}
+
+.h3-globe-credits a:hover {
+  text-decoration: underline;
+}
+
+.h3-globe-opacity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: rgba(236, 236, 236, 0.6);
+}
+
+.h3-globe-opacity input {
+  flex: 1;
+  width: 100px;
+  accent-color: #ececec;
+  cursor: pointer;
+}
+
+.h3-globe-opacity output {
+  min-width: 2ch;
+  text-align: right;
+  color: #ececec;
+}
+
+.h3-globe-gpu.is-off {
+  color: #ff8a80;
+}
+
+/* Decode animation: bits, step text and stepper, along the bottom. */
+.h3-decode {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: min(825px, calc(100% - 16px));
+  padding: 10px 12px 8px;
+  font-size: 12px;
+  text-align: left;
+  background: rgba(18, 18, 18, 0.86);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(236, 236, 236, 0.14);
+  border-radius: 2px;
+}
+
+/* All 64 bits on one line where it fits, wrapping by field where it doesn't. */
+.h3-bits {
+  --bit: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+
+.h3-bits-field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.h3-bits-cells {
+  display: grid;
+  gap: 1px;
+}
+
+.h3-bit {
+  box-sizing: border-box;
+  width: var(--bit);
+  height: 16px;
+  line-height: 14px;
+  font-size: 10px;
+  text-align: center;
+  color: rgba(236, 236, 236, 0.55);
+  border: 1px solid rgba(236, 236, 236, 0.18);
+  transition: color 0.3s, border-color 0.3s, background 0.3s;
+}
+
+.h3-bit.is-one {
+  color: #ececec;
+  background: rgba(236, 236, 236, 0.1);
+}
+
+/* A label never widens its field: the bits set the width, the label is clipped to it. */
+.h3-bits-label {
+  align-self: stretch;
+  width: 0;
+  min-width: 100%;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: clip;
+  font-size: 9px;
+  white-space: nowrap;
+  color: rgba(236, 236, 236, 0.45);
+}
+
+.h3-bits-field.is-unused .h3-bit,
+.h3-bits-field.is-unused .h3-bits-label {
+  opacity: 0.4;
+}
+
+.h3-bits-field.is-lit .h3-bit {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.85);
+}
+
+.h3-bits-field.is-lit .h3-bit.is-one {
+  color: #0a0a0a;
+  background: #ececec;
+}
+
+.h3-bits-field.is-lit .h3-bits-label {
+  color: #ffffff;
+}
+
+.h3-decode-title {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.h3-decode-body {
+  margin: 4px 0 6px;
+  line-height: 1.45;
+  color: rgba(236, 236, 236, 0.8);
+}
+
+.h3-decode-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.h3-decode-controls .h3-globe-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.h3-decode-dots {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 6px;
+}
+
+.h3-decode-dot {
+  all: unset;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  cursor: pointer;
+  background: rgba(236, 236, 236, 0.2);
+}
+
+.h3-decode-dot.is-past {
+  background: rgba(236, 236, 236, 0.45);
+}
+
+.h3-decode-dot.is-on {
+  background: #ffffff;
+}
+
+.h3-decode-dot:focus-visible {
+  outline: 1px solid rgba(236, 236, 236, 0.5);
+}
+
+.h3-decode-axes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  color: rgba(236, 236, 236, 0.55);
+}
+
+.h3-globe:fullscreen {
+  height: 100%;
+}
+
+/* The notebook theme styles bare elements; keep it out of the globe. */
+.h3-globe a {
+  color: inherit;
+}
+
+.h3-globe p {
+  max-width: none;
+}
