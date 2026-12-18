@@ -34,6 +34,12 @@ const STEP_MS: Record<DecodeStep["kind"], number> = {
   done: 2000,
 };
 const DWELL_MS = 900;
+// The decode's planes need a true sphere, further in than plain "globe" keeps
+// it (zoom 12). But MapLibre draws the sphere in float32, and past zoom ≈ 18
+// its horizon test rounds the whole map away: near the ground, go flat.
+const DECODE_PROJECTION: maplibregl.ProjectionSpecification = {
+  type: ["interpolate", ["linear"], ["zoom"], 14, "vertical-perspective", 14.001, "mercator"],
+};
 const NO_PADDING = { top: 0, left: 0, right: 0, bottom: 0 };
 
 // Vertex-to-vertex width of an average cell at each resolution, in metres.
@@ -331,9 +337,7 @@ export function createGlobe({
       map.stop();
       setValue(cell);
       pick = null; // the highlight comes back at the last step
-      // A globe at every zoom: plain "globe" turns to mercator around zoom 12,
-      // and the face planes only exist in 3D.
-      map.setProjection({ type: "vertical-perspective" });
+      map.setProjection(DECODE_PROJECTION);
       // Let the centre sit up on a face plane, not snap back to the ground.
       map.setCenterClampedToGround(false);
       const trace = decodeCell(cell);

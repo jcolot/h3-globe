@@ -6,11 +6,9 @@ import type { CustomLayerInterface, CustomRenderMethodInput } from "maplibre-gl"
  * any height above the globe (the icosahedron, face planes, lattices, rays),
  * in MapLibre's globe frame on the unit sphere.
  *
- * Positions are uploaded relative to the origin of a tile under the scene's
- * focus, in doubles on the CPU, and drawn with that tile's relative matrix:
- * the same scheme MapLibre uses to keep its own globe tiles precise at high
- * zoom. Only meant for the vertical-perspective projection, which the decode
- * switches to while it runs.
+ * Positions are uploaded relative to a point of the scene, in doubles on the
+ * CPU, so they stay precise at high zoom. Near the ground, where the decode's
+ * projection turns to mercator, they are offsets in mercator units instead.
  */
 
 export type Vec3 = [number, number, number];
@@ -60,6 +58,7 @@ void main() {
   vec2 n = vec2(-dir.y, dir.x);
   vec4 p = a_end.x < 0.5 ? a : b;
   p.xy += n * a_end.y * a_width / u_viewport * p.w;
+  p.z = 0.0; // no depth test, and fine cells sit closer than the near plane
   gl_Position = p;
 }`;
 
@@ -74,6 +73,7 @@ void main() {
   v_color = a_color;
   v_pos = a_p;
   gl_Position = u_m * vec4(a_p, 1.0);
+  gl_Position.z = 0.0; // as for the lines
 }`;
 
 // Premultiplied output. A fragment the unit sphere hides from the eye is
@@ -164,13 +164,22 @@ export function toLngLat(p: number[]): [number, number] {
   return [(Math.atan2(p[0], p[2]) * 180) / Math.PI, (Math.asin(p[1] / l) * 180) / Math.PI];
 }
 
-/** MapLibre's tileOrigin uniform (sin x0, cos x0, t0, on) back to the sphere point, in doubles. */
-function tileOrigin(o: ArrayLike<number>): Vec3 {
-  if (o[3] < 0.5) return [0, 0, 0];
-  const t = o[2];
-  const den = t * t + 1;
-  const cos = (2 * t) / den;
-  return [o[0] * cos, (t * t - 1) / den, o[1] * cos];
+/** A point in mercator units, its height scaled at latitude `lat0` (degrees), as MapLibre does at its centre. */
+function toMercator(p: Vec3, lat0: number): Vec3 {
+  const [lng, lat] = toLngLat(p);
+  const r = Math.PI / 180;
+  return [
+    (lng + 180) / 360,
+    (1 - Math.asinh(Math.tan(lat * r)) / Math.PI) / 2,
+    (Math.hypot(p[0], p[1], p[2]) - 1) / (2 * Math.PI * Math.cos(lat0 * r)),
+  ];
+}
+
+/** m · translate(o), for a column-major 4×4, in doubles. */
+function translated(m: ArrayLike<number>, o: Vec3): number[] {
+  const out = Array.from(m);
+  for (let k = 0; k < 4; k++) out[12 + k] += m[k] * o[0] + m[4 + k] * o[1] + m[8 + k] * o[2];
+  return out;
 }
 
 export function createDecodeLayer(map: maplibregl.Map) {
@@ -226,25 +235,33 @@ export function createDecodeLayer(map: maplibregl.Map) {
     },
     render(_gl, args: CustomRenderMethodInput) {
       if (!scene) return;
-      const [lng, lat] = toLngLat(scene.focus);
-      const z = Math.max(0, Math.min(24, Math.floor(map.getZoom())));
-      const n = 2 ** z;
-      const latR = (Math.max(-85, Math.min(85, lat)) * Math.PI) / 180;
-      const x = Math.min(n - 1, Math.floor(((lng + 180) / 360) * n));
-      const y = Math.min(n - 1, Math.max(0, Math.floor(((1 - Math.log(Math.tan(latR) + 1 / Math.cos(latR)) / Math.PI) / 2) * n)));
-      const pd = args.getProjectionData({ tileID: { wrap: 0, canonical: { x, y, z } }, applyGlobeMatrix: true });
-      // Newer MapLibre builds give globe matrices relative to a tile origin;
-      // older ones are planet-relative, which this falls back to.
-      const origin = (pd as { tileOrigin?: ArrayLike<number> }).tileOrigin;
-      const o = origin ? tileOrigin(origin) : ([0, 0, 0] as Vec3);
-      const inv = invert(pd.mainMatrix);
+      const flat = !args.shaderData.define.includes("GLOBE");
+      let { lines, tris } = scene;
+      // Positions are relative to the last line drawn: it is on the step's own
+      // cell, which can be metres from the camera and far above the ground.
+      let o: Vec3 = lines.at(-1)?.a ?? scene.focus;
+      if (flat) {
+        const lat = toLngLat(scene.focus)[1];
+        o = toMercator(scene.focus, lat);
+        const at = (p: Vec3): Vec3 => {
+          const q = toMercator(p, lat);
+          q[0] -= Math.round(q[0] - o[0]); // the copy of the world nearest the focus
+          return q;
+        };
+        // Mercator has no Earth's centre for rays to start from.
+        const deep = (p: Vec3) => Math.hypot(p[0], p[1], p[2]) < 0.5;
+        lines = lines.filter((l) => !deep(l.a) && !deep(l.b)).map((l) => ({ ...l, a: at(l.a), b: at(l.b) }));
+        tris = tris.map((t) => ({ ...t, p: [at(t.p[0]), at(t.p[1]), at(t.p[2])] }));
+      }
+      const matrix = translated(args.defaultProjectionData.mainMatrix as ArrayLike<number>, o);
+      const inv = invert(matrix);
       // The eye maps to clip w = 0 at x = y = 0: column 2 of the inverse.
       const eye: Vec3 = inv ? [inv[8] / inv[11], inv[9] / inv[11], inv[10] / inv[11]] : [0, 0, 10];
 
       const dpr = window.devicePixelRatio || 1;
-      const lv = new Float32Array(scene.lines.length * 6 * LINE_STRIDE);
+      const lv = new Float32Array(lines.length * 6 * LINE_STRIDE);
       let k = 0;
-      for (const l of scene.lines) {
+      for (const l of lines) {
         const a = [l.a[0] - o[0], l.a[1] - o[1], l.a[2] - o[2]];
         const b = [l.b[0] - o[0], l.b[1] - o[1], l.b[2] - o[2]];
         for (const [e, s] of [[0, -1], [1, -1], [1, 1], [0, -1], [1, 1], [0, 1]]) {
@@ -252,9 +269,9 @@ export function createDecodeLayer(map: maplibregl.Map) {
           k += LINE_STRIDE;
         }
       }
-      const tv = new Float32Array(scene.tris.length * 3 * TRI_STRIDE);
+      const tv = new Float32Array(tris.length * 3 * TRI_STRIDE);
       k = 0;
-      for (const t of scene.tris) {
+      for (const t of tris) {
         for (const p of t.p) {
           tv.set([p[0] - o[0], p[1] - o[1], p[2] - o[2], t.color[0], t.color[1], t.color[2], t.color[3]], k);
           k += TRI_STRIDE;
@@ -267,10 +284,10 @@ export function createDecodeLayer(map: maplibregl.Map) {
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       const common = (prog: ReturnType<typeof compile>) => {
         gl.useProgram(prog.p);
-        gl.uniformMatrix4fv(prog.u("u_m"), false, pd.mainMatrix);
+        gl.uniformMatrix4fv(prog.u("u_m"), false, matrix);
         gl.uniform3f(prog.u("u_eye"), eye[0], eye[1], eye[2]);
         gl.uniform3f(prog.u("u_centre"), -o[0], -o[1], -o[2]);
-        gl.uniform1f(prog.u("u_occlude"), scene!.occlude ? 1 : 0);
+        gl.uniform1f(prog.u("u_occlude"), scene!.occlude && !flat ? 1 : 0);
       };
 
       if (tv.length) {

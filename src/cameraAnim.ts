@@ -1,4 +1,4 @@
-import * as maplibregl from "maplibre-gl";
+import type * as maplibregl from "maplibre-gl";
 import type { DecodeCamera } from "./decodeAnimation";
 
 /**
@@ -91,7 +91,8 @@ export function animateCamera(map: maplibregl.Map, to: CameraTarget, duration: n
  * elevation: the camera always orbits a ground point. To look at a point up
  * on a face plane, place the camera itself, where it would stand to see that
  * point at the asked zoom, pitch and bearing, and aim it through the point
- * at the ground behind; MapLibre turns that into a ground centre and zoom.
+ * at the ground behind. The ground centre and zoom are worked out here, as
+ * MapLibre's own answer depends on the projection it is in when asked.
  * Vectors are MapLibre's globe frame on the unit sphere: y up, lng 0 on +z.
  */
 export function placeCamera(
@@ -130,25 +131,22 @@ export function placeCamera(
   const hit = disc > 0 ? -B - Math.sqrt(disc) : NaN;
   const ground = hit > 0 ? eye.map((v, k) => v + dir[k] * hit) : up;
 
-  const ll = (p: number[]): [number, number] => {
-    const l = Math.hypot(p[0], p[1], p[2]);
-    return [(Math.atan2(p[0], p[2]) * 180) / Math.PI, (Math.asin(p[1] / l) * 180) / Math.PI];
-  };
-  const eyeAlt = (Math.hypot(eye[0], eye[1], eye[2]) - 1) * R_EARTH;
-  const o = map.calculateCameraOptionsFromTo(
-    new maplibregl.LngLat(...ll(eye)),
-    eyeAlt,
-    new maplibregl.LngLat(...ll(ground)),
-    0,
-  );
-  const c = o.center as { lng: number; lat: number } | [number, number];
+  // MapLibre's view of it: the camera's distance, pitch and bearing at that ground point.
+  const gLat = Math.asin(ground[1]);
+  const gLng = Math.atan2(ground[0], ground[2]);
+  const toEye = eye.map((v, k) => v - ground[k]);
+  const dist = Math.hypot(toEye[0], toEye[1], toEye[2]);
+  const along = (v: number[]) => (toEye[0] * v[0] + toEye[1] * v[1] + toEye[2] * v[2]) / dist;
+  const e = along([Math.cos(gLng), 0, -Math.sin(gLng)]);
+  const n = along([-Math.sin(gLat) * Math.sin(gLng), Math.cos(gLat), -Math.sin(gLat) * Math.cos(gLng)]);
+  const deg = 180 / Math.PI;
   return {
-    center: Array.isArray(c) ? c : [c.lng, c.lat],
-    zoom: o.zoom ?? cam.zoom,
+    center: [gLng * deg, gLat * deg],
+    zoom: Math.log2(((toCentrePx / dist) * 2 * Math.PI * Math.cos(gLat)) / 512),
     elevation: 0,
-    pitch: o.pitch ?? cam.pitch,
-    // Straight down, MapLibre keeps its current bearing: use the asked one.
-    bearing: cam.pitch < 0.5 ? cam.bearing : (o.bearing ?? cam.bearing),
+    pitch: Math.atan2(Math.hypot(e, n), along(ground)) * deg,
+    // Straight down, the bearing is undefined: use the asked one.
+    bearing: cam.pitch < 0.5 ? cam.bearing : Math.atan2(-e, -n) * deg,
     padding,
   };
 }
